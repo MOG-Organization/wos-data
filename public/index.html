@@ -696,23 +696,25 @@ async function setupPicker(kids, setKids, mode) {
 }
 
 async function viewCompare(param, modeParam) {
-  const mode = modeParam === "hero" ? "hero" : "lab";
+  const mode = modeParam === "hero" ? "hero" : modeParam === "stat" ? "stat" : "lab";
   const fromHash = (param || "").split(",").map(x => x.trim()).filter(x => /^\d+$/.test(x));
   const kids = [...new Set(fromHash)].slice(0, MAX_COMPARE);
   let area = "labyrinth";
   const details = await Promise.all(kids.map(k => load(`states/${k}.json`)));
   const heroData = mode === "hero" ? await Promise.all(kids.map(k => load(`heroes/${k}.json`))) : [];
-  const setKids = list => { location.hash = "#/compare/" + list.join(",") + (mode === "hero" ? "/hero" : ""); };
-  const modeLink = m => "#/compare/" + kids.join(",") + (m === "hero" ? "/hero" : "");
+  const setKids = list => { location.hash = "#/compare/" + list.join(",") + (mode === "lab" ? "" : "/" + mode); };
+  const modeLink = m => "#/compare/" + kids.join(",") + (m === "lab" ? "" : "/" + m);
 
   app.innerHTML = `
     <h1>王国比較</h1>
     <div class="seg modeseg" role="tablist">
       <a role="tab" href="${modeLink("lab")}" aria-selected="${mode === "lab"}">地底探検</a>
+      <a role="tab" href="${modeLink("stat")}" aria-selected="${mode === "stat"}">個人スコア</a>
       <a role="tab" href="${modeLink("hero")}" aria-selected="${mode === "hero"}">英雄（防衛編成）</a>
     </div>
     <p class="sub">${mode === "hero"
       ? "地底探検の上位10人（同盟所属の人）の、闘技場の防衛編成と装備を並べて比べられます。"
+      : mode === "stat" ? "領主装備・領主宝石・専門家・ペットの個人スコアの上位10人を並べて比べられます。"
       : "地底探検の上位10人を並べて比べられます。"}（最大${MAX_COMPARE}王国）</p>
     <div class="picked">${kids.map(k => `<span class="kchip"><a href="#/state/${k}">#${k}</a><button type="button" class="x" data-k="${k}" aria-label="#${k} を外す">×</button></span>`).join("")}
       ${kids.length < MAX_COMPARE ? `<button type="button" class="addk" id="openPick" aria-expanded="${PICK.open}">＋ 王国を追加</button>` : `<span class="dim">上限の${MAX_COMPARE}王国です</span>`}</div>
@@ -729,6 +731,7 @@ async function viewCompare(param, modeParam) {
   const box = app.querySelector("#cmp");
   if (!kids.length) { box.innerHTML = `<p class="note">比較したい王国番号を2つ以上追加してください。</p>`; return; }
   if (mode === "hero") { await heroNamesReady; renderHeroCompare(box, kids, heroData); return; }
+  if (mode === "stat") { renderStatCompare(box, kids, details); return; }
 
   const draw = () => {
     const isTotal = area === "labyrinth";
@@ -766,6 +769,53 @@ async function viewCompare(param, modeParam) {
           : `<ol class="top10">${c.rows.map((r, i) => `<li><span class="rk num">${r.rank ?? i + 1}</span><span class="nm">${esc(r.nick_name)}${r.alliance_abbr ? ` <span class="dim">[${esc(r.alliance_abbr)}]</span>` : ""}</span><span class="sc num">${fmt(r)}</span></li>`).join("")}</ol>`}
       </section>`).join("")}</div>`;
     box.querySelectorAll(".seg button").forEach(b => b.onclick = () => { area = b.dataset.k; draw(); });
+  };
+  draw();
+}
+
+// ---------- 個人スコアの比較 ----------
+const STAT_BOARDS = [
+  { key: "chief_gear", label: "領主装備", total: "chief_gear_power" },
+  { key: "chief_charm", label: "領主宝石", total: "chief_charm_power" },
+  { key: "master_power", label: "専門家", total: "master_power" },
+  { key: "pet_power", label: "ペット", total: "pet_power" },
+];
+function renderStatCompare(box, kids, details) {
+  let cur = renderStatCompare.cur || STAT_BOARDS[0].key;
+  const draw = () => {
+    renderStatCompare.cur = cur;
+    const bd = STAT_BOARDS.find(b => b.key === cur);
+    const cols = kids.map((k, i) => {
+      const d = details[i];
+      const rows = d ? boardRows(d.boards, cur).slice(0, 10) : [];
+      const sc = rows.map(r => Number(r.score) || 0);
+      return { k, d, rows, top: sc[0] || 0, tenth: sc.length >= 10 ? sc[9] : 0, avg: sc.length ? sc.reduce((a, b) => a + b, 0) / sc.length : 0, total: Number(d?.state?.[bd.total]) || 0 };
+    });
+    const best = key => Math.max(0, ...cols.map(c => c[key] || 0));
+    const mark = (v, key) => v && v === best(key) ? " win" : "";
+    const show = v => v ? jp(Math.round(v)) : "–";
+    box.innerHTML = `
+      <div class="seg" role="tablist">${STAT_BOARDS.map(b => `<button role="tab" aria-selected="${b.key === cur}" data-k="${b.key}">${b.label}</button>`).join("")}</div>
+      <h2>まとめ（${bd.label}）</h2>
+      <div class="tablewrap"><table>
+        <thead><tr><th>王国</th><th class="r">1位</th><th class="r">10位</th><th class="r">上位10平均</th><th class="r">王国合計</th><th class="hs">更新</th></tr></thead>
+        <tbody>${cols.map(c => `<tr>
+          <td><a href="#/state/${c.k}"><span class="num">#${c.k}</span></a></td>
+          <td class="r${mark(c.top, "top")}"><span class="num">${show(c.top)}</span></td>
+          <td class="r${mark(c.tenth, "tenth")}"><span class="num">${show(c.tenth)}</span></td>
+          <td class="r${mark(c.avg, "avg")}"><span class="num">${show(c.avg)}</span></td>
+          <td class="r${mark(c.total, "total")}"><span class="num">${show(c.total)}</span></td>
+          <td class="dim hs">${c.d ? ago(c.d.updated_at) : "未取得"}</td></tr>`).join("")}</tbody>
+      </table></div>
+      <p class="dim" style="margin-top:6px">10位＝上位10人に入るためのライン。王国合計＝王国データの${esc(bd.label)}の合計値。オレンジ色はその項目で一番高い王国です。</p>
+      <h2>上位10人</h2>
+      <div class="cmpgrid">${cols.map(c => `<section class="cmpcol">
+        <h3><a href="#/state/${c.k}">#${c.k}</a></h3>
+        ${!c.d ? `<p class="note">この王国の詳細はまだ取得されていません。順次取得されます。</p>`
+          : !c.rows.length ? `<p class="note">このランキングはまだ保存されていません。次回の更新から入ります。</p>`
+          : `<ol class="top10">${c.rows.map((r, i) => `<li><span class="rk num">${r.rank ?? i + 1}</span><span class="nm">${esc(r.nick_name)}${r.alliance_abbr ? ` <span class="dim">[${esc(r.alliance_abbr)}]</span>` : ""}</span><span class="sc num">${jp(r.score)}</span></li>`).join("")}</ol>`}
+      </section>`).join("")}</div>`;
+    box.querySelectorAll(".seg button").forEach(b => b.onclick = () => { cur = b.dataset.k; draw(); });
   };
   draw();
 }

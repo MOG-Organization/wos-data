@@ -91,6 +91,7 @@ const safeTag = (tag) => encodeURIComponent(tag).replace(/%/g, "_");
 const KEEP_BOARDS = new Set([
   "alliance_power", "personal_power", "state_transfer",
   "labyrinth", "land_of_heroes", "cave_of_monsters", "charm_mine", "research_center", "gear_forge", "gaia_heart",
+  "chief_gear", "chief_charm", "master_power", "pet_power",
 ]);
 const ALLIANCE_ROW = ["rank", "abbr", "name", "score", "member_count", "leader_name"];
 const PLAYER_ROW = ["rank", "uid", "nick_name", "alliance_abbr", "score", "score_label"];

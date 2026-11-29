@@ -256,6 +256,35 @@
   .noteedit input { font: inherit; font-size: 16px; width: 100%; margin: 6px 0 2px; padding: 5px 8px; border: 1px solid var(--rime); border-radius: 5px; background: var(--bg); color: var(--ink); }
   .noteedit .dim { font-size: 11px; }
   .sharebar { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin: -4px 0 12px; }
+  .lead { color: var(--steel); margin: -2px 0 14px; }
+  .step { background: var(--surface); border: 1px solid var(--rime); border-radius: 10px; padding: 12px 14px; margin: 0 0 12px; }
+  .steph { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .steph b { font-size: 15px; }
+  .stepno { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--ember); color: #fff; font-size: 12px; font-weight: 700; }
+  .step .picker { margin: 10px 0 0; background: var(--bg); }
+  .step .picked { margin: 0; }
+  .kdot, .colh i, .bmk i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; flex: 0 0 auto; }
+  .kchip .kdot { margin-left: 12px; } .kchip a { padding-left: 6px; }
+  .cats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .cat { display: grid; justify-items: center; gap: 2px; text-align: center; padding: 10px 6px; border: 1px solid var(--rime); border-radius: 10px; background: var(--bg); color: var(--ink); text-decoration: none; }
+  .cat:hover { text-decoration: none; border-color: var(--steel); }
+  .cat[aria-selected=true] { border: 2px solid var(--ember); padding: 9px 5px; background: color-mix(in srgb, var(--ember-soft) 35%, var(--surface)); }
+  .cat .ci { font-size: 22px; line-height: 1.1; } .cat b { font-size: 14px; } .cat .dim { font-size: 11px; line-height: 1.3; }
+  #subseg:not(:empty) { margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--rime); }
+  .subl { font-size: 12px; margin-bottom: 4px; }
+  .seg.subs button { font-size: 13px; padding: 5px 12px; }
+  .verdict { font-size: 15px; margin: 0 0 10px; } .verdict b { color: var(--ember); }
+  .bars { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px 24px; }
+  .bm { display: grid; gap: 4px; }
+  .bmh { display: flex; flex-wrap: wrap; gap: 2px 8px; align-items: baseline; font-size: 13px; }
+  .bmh .dim { font-size: 11px; }
+  .bmr { display: grid; grid-template-columns: 5.2em 1fr 6.5em; gap: 8px; align-items: center; font-size: 13px; }
+  .bmk { display: inline-flex; gap: 5px; align-items: center; font-family: "Saira Condensed", "Arial Narrow", sans-serif; font-size: 15px; }
+  .bmt { height: 10px; border-radius: 5px; background: var(--rime); overflow: hidden; } .bmt i { display: block; height: 100%; border-radius: 5px; }
+  .bmv { text-align: right; white-space: nowrap; }
+  h2.sub2 { font-size: 15px; margin: 22px 0 8px; }
+  .colh { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; }
+  .howto { font-size: 13px; color: var(--steel); margin: 4px 0 0; } .howto summary { cursor: pointer; color: var(--link); } .howto p { margin: 6px 0; }
   label.check { font-size: 14px; display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
   .jp { display: inline-block; min-width: 3.2em; text-align: right; }
   .jp.hi { color: var(--ember); font-weight: 700; }
@@ -290,6 +319,9 @@
     .tools input[type=search] { width: 100%; flex: 1 1 auto; }
     .grid2 { grid-template-columns: 1fr; gap: 0; }
     .cmpgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .bars { grid-template-columns: 1fr; }
+    .bmr { grid-template-columns: 4.6em 1fr 5.6em; }
+    .cat { padding: 8px 4px; } .cat[aria-selected=true] { padding: 7px 3px; }
     .cmpgrid.herogrid { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 10px; -webkit-overflow-scrolling: touch; }
     .cmpgrid.herogrid .cmpcol { flex: 0 0 92%; scroll-snap-align: start; }
     .herogrid .hicon { width: 26px; height: 26px; }
@@ -657,7 +689,7 @@ const PICK = { open: false, q: "", jp: false };
 async function setupPicker(kids, setKids, mode) {
   const openBtn = app.querySelector("#openPick"), panel = app.querySelector("#picker");
   if (!panel) return;
-  if (openBtn) openBtn.onclick = () => { PICK.open = !PICK.open; panel.hidden = !PICK.open; openBtn.setAttribute("aria-expanded", PICK.open); if (PICK.open) app.querySelector("#pkSearch").focus(); };
+  if (openBtn) openBtn.onclick = () => { PICK.auto = false; PICK.open = !PICK.open; panel.hidden = !PICK.open; openBtn.setAttribute("aria-expanded", PICK.open); if (PICK.open) app.querySelector("#pkSearch").focus(); };
   const [list, meta, lang] = await Promise.all([load("states.json"), load("meta.json"), load("lang.json")]);
   const heroSet = new Set((meta?.hero_states || []).map(String));
   const L = lang?.states || {};
@@ -673,7 +705,7 @@ async function setupPicker(kids, setKids, mode) {
     if (last) addQ(last.opponent, `S${last.season} 相手`);
   }
   for (const k of meta?.hero_states || []) addQ(k, "");
-  app.querySelector("#pkQuick").innerHTML = quick.length ? `<div class="dim">よく使う王国</div><div class="pkrow">${quick.join("")}</div>` : "";
+  app.querySelector("#pkQuick").innerHTML = quick.length ? `<div class="dim">よく使う王国（タップで追加・解除）</div><div class="pkrow">${quick.join("")}</div>` : "";
 
   const listEl = app.querySelector("#pkList"), q = app.querySelector("#pkSearch"), jpBox = app.querySelector("#pkJp");
   const drawList = () => {
@@ -695,82 +727,116 @@ async function setupPicker(kids, setKids, mode) {
   drawList();
 }
 
+// 王国ごとの色（チップ・棒グラフ・上位10人の列で同じ色を使い、どれがどの王国か一目で分かるようにする）
+const KCOL = ["#D47A22", "#2F7DD1", "#2BA36B", "#B24FBF", "#D14B5A", "#7A8C2E"];
+const kcol = i => KCOL[i % KCOL.length];
+function compareItems() {
+  return [
+    { mode: "lab", icon: "⛏️", label: "地底探検", desc: "ステージの進み具合", subs: LABY.map(([k, n]) => ({ key: k, label: n })) },
+    { mode: "stat", icon: "💎", label: "個人スコア", desc: "装備・宝石・専門家・ペット", subs: STAT_BOARDS.map(b => ({ key: b.key, label: b.label })) },
+    { mode: "hero", icon: "🛡️", label: "英雄", desc: "防衛編成と装備", subs: [] },
+  ];
+}
+// まとめを棒グラフで表示。metrics: [{ label, help, get(c)→数値, show(c)→表示 }]
+function barSummary(metrics, cols) {
+  const wins = new Map();
+  const html = metrics.map(m => {
+    const vals = cols.map(c => Number(m.get(c)) || 0);
+    const max = Math.max(0, ...vals);
+    const winners = max > 0 ? cols.filter((c, i) => vals[i] === max) : [];
+    if (winners.length === 1) wins.set(winners[0].k, (wins.get(winners[0].k) || 0) + 1);
+    return `<div class="bm"><div class="bmh"><b>${esc(m.label)}</b>${m.help ? `<span class="dim">${esc(m.help)}</span>` : ""}</div>
+      ${cols.map((c, i) => `<div class="bmr"><span class="bmk"><i style="background:${c.color}"></i>#${c.k}</span>
+        <span class="bmt"><i style="width:${max && vals[i] ? Math.max(2, Math.round(vals[i] / max * 100)) : 0}%;background:${c.color}"></i></span>
+        <span class="bmv num">${vals[i] ? m.show(c) : "–"}${winners.length === 1 && winners[0] === c ? " 🏆" : ""}</span></div>`).join("")}</div>`;
+  }).join("");
+  const top = [...wins.entries()].sort((x, y) => y[1] - x[1])[0];
+  const headline = top ? `<p class="verdict">🏆 <b>#${top[0]}</b> が ${metrics.length}項目中 ${top[1]}項目でトップ</p>` : "";
+  return headline + `<div class="bars">${html}</div>`;
+}
+const colHead = c => `<h3 class="colh"><i style="background:${c.color}"></i><a href="#/state/${c.k}">#${c.k}</a></h3>`;
+
 async function viewCompare(param, modeParam) {
   const mode = modeParam === "hero" ? "hero" : modeParam === "stat" ? "stat" : "lab";
   const fromHash = (param || "").split(",").map(x => x.trim()).filter(x => /^\d+$/.test(x));
   const kids = [...new Set(fromHash)].slice(0, MAX_COMPARE);
-  let area = "labyrinth";
   const details = await Promise.all(kids.map(k => load(`states/${k}.json`)));
   const heroData = mode === "hero" ? await Promise.all(kids.map(k => load(`heroes/${k}.json`))) : [];
   const setKids = list => { location.hash = "#/compare/" + list.join(",") + (mode === "lab" ? "" : "/" + mode); };
   const modeLink = m => "#/compare/" + kids.join(",") + (m === "lab" ? "" : "/" + m);
+  // 王国が足りないときは選ぶ画面を自動で開き、2つそろったら自動で閉じる（自分で開いた場合は開いたまま）
+  if (kids.length < 2) { if (!PICK.open) PICK.auto = true; PICK.open = true; }
+  else if (PICK.auto) { PICK.open = false; PICK.auto = false; }
+  const items = compareItems(), item = items.find(x => x.mode === mode);
+  viewCompare.sub = viewCompare.sub || {};
 
   app.innerHTML = `
     <h1>王国比較</h1>
-    <div class="seg modeseg" role="tablist">
-      <a role="tab" href="${modeLink("lab")}" aria-selected="${mode === "lab"}">地底探検</a>
-      <a role="tab" href="${modeLink("stat")}" aria-selected="${mode === "stat"}">個人スコア</a>
-      <a role="tab" href="${modeLink("hero")}" aria-selected="${mode === "hero"}">英雄（防衛編成）</a>
-    </div>
-    <p class="sub">${mode === "hero"
-      ? "地底探検の上位10人（同盟所属の人）の、闘技場の防衛編成と装備を並べて比べられます。"
-      : mode === "stat" ? "領主装備・領主宝石・専門家・ペットの個人スコアの上位10人を並べて比べられます。"
-      : "地底探検の上位10人を並べて比べられます。"}（最大${MAX_COMPARE}王国）</p>
-    <div class="picked">${kids.map(k => `<span class="kchip"><a href="#/state/${k}">#${k}</a><button type="button" class="x" data-k="${k}" aria-label="#${k} を外す">×</button></span>`).join("")}
-      ${kids.length < MAX_COMPARE ? `<button type="button" class="addk" id="openPick" aria-expanded="${PICK.open}">＋ 王国を追加</button>` : `<span class="dim">上限の${MAX_COMPARE}王国です</span>`}</div>
-    <div class="picker" id="picker" ${PICK.open && kids.length < MAX_COMPARE ? "" : "hidden"}>
-      <div id="pkQuick" class="pkq"></div>
-      <div class="tools"><input type="search" id="pkSearch" name="kingdom_search" placeholder="王国を検索（例：3345）" inputmode="numeric" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-label="王国を検索" value="${esc(PICK.q)}">
-        <label class="check"><input type="checkbox" id="pkJp" ${PICK.jp ? "checked" : ""}> 日本人が多い王国</label></div>
-      <div id="pkList" class="pkl"></div>
-    </div>
-    <div id="cmp"></div>`;
+    <p class="lead">王国どうしの強さを、項目を決めて並べて比べるページです。</p>
+    <section class="step"><div class="steph"><span class="stepno">1</span><b>比べる王国を選ぶ</b><span class="dim">2〜${MAX_COMPARE}王国</span></div>
+      <div class="picked">${kids.map((k, i) => `<span class="kchip"><i class="kdot" style="background:${kcol(i)}"></i><a href="#/state/${k}">#${k}</a><button type="button" class="x" data-k="${k}" aria-label="#${k} を外す">×</button></span>`).join("")}
+        ${kids.length < MAX_COMPARE ? `<button type="button" class="addk" id="openPick" aria-expanded="${PICK.open}">＋ 王国を追加</button>` : `<span class="dim">上限の${MAX_COMPARE}王国です</span>`}</div>
+      <div class="picker" id="picker" ${PICK.open && kids.length < MAX_COMPARE ? "" : "hidden"}>
+        <div id="pkQuick" class="pkq"></div>
+        <div class="tools"><input type="search" id="pkSearch" name="kingdom_search" placeholder="王国番号で探す（例：3345）" inputmode="numeric" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-label="王国を検索" value="${esc(PICK.q)}">
+          <label class="check"><input type="checkbox" id="pkJp" ${PICK.jp ? "checked" : ""}> 日本人が多い王国</label></div>
+        <div id="pkList" class="pkl"></div>
+      </div>
+    </section>
+    <section class="step"><div class="steph"><span class="stepno">2</span><b>比べる項目を選ぶ</b></div>
+      <div class="cats" role="tablist">${items.map(it => `<a class="cat" role="tab" href="${modeLink(it.mode)}" aria-selected="${it.mode === mode}"><span class="ci" aria-hidden="true">${it.icon}</span><b>${it.label}</b><span class="dim">${it.desc}</span></a>`).join("")}</div>
+      <div id="subseg"></div>
+    </section>
+    <section class="step"><div class="steph"><span class="stepno">3</span><b>結果</b></div><div id="cmp"></div></section>
+    <details class="howto"><summary>この画面の見方</summary>
+      <p>王国ごとに色が決まっていて、①の王国のボタン、③の棒グラフと各王国の列で同じ色を使っています。棒が長いほど、その項目で強い王国です。🏆はその項目でいちばんの王国です。</p>
+      <p>「1位」はその王国でいちばんの人、「10位」は上位10人に入るためのライン、「上位10人の平均」はトップ層の厚さ、「王国合計」は王国全体の合計です。データは毎朝更新されます。</p>
+    </details>`;
   app.querySelectorAll(".kchip .x").forEach(b => b.onclick = () => setKids(kids.filter(k => k !== b.dataset.k)));
   setupPicker(kids, setKids, mode);
 
-  const box = app.querySelector("#cmp");
-  if (!kids.length) { box.innerHTML = `<p class="note">比較したい王国番号を2つ以上追加してください。</p>`; return; }
-  if (mode === "hero") { await heroNamesReady; renderHeroCompare(box, kids, heroData); return; }
-  if (mode === "stat") { renderStatCompare(box, kids, details); return; }
-
-  const draw = () => {
-    const isTotal = area === "labyrinth";
-    const fmt = r => isTotal ? int(r.score) : esc(r.score_label ?? stageLabel(r.score));
-    const cols = kids.map((k, i) => {
-      const d = details[i];
-      const rows = d ? boardRows(d.boards, area).slice(0, 10) : [];
-      const scores = rows.map(r => Number(r.score) || 0);
-      const avg = scores.length ? scores.reduce((a, b) => a + b, 0) / scores.length : 0;
-      return { k, d, rows, top: scores[0] || 0, tenth: scores.length >= 10 ? scores[9] : 0, avg, total: d?.state?.labyrinth,
-        topL: rows[0]?.score_label, tenthL: rows.length >= 10 ? rows[9]?.score_label : null };
-    });
-    const best = key => Math.max(0, ...cols.map(c => c[key] || 0));
-    const mark = (v, key) => v && v === best(key) ? " win" : "";
-    const show = v => !v ? "–" : isTotal ? int(Math.round(v)) : stageLabel(v);
-    box.innerHTML = `
-      <div class="seg" role="tablist">${LABY.map(([k, n]) => `<button role="tab" aria-selected="${k === area}" data-k="${k}">${n}</button>`).join("")}</div>
-      <h2>まとめ（${LABY.find(x => x[0] === area)[1]}）</h2>
-      <div class="tablewrap"><table>
-        <thead><tr><th>王国</th><th class="r">1位</th><th class="r">10位</th><th class="r">上位10平均</th>${isTotal ? `<th class="r">王国合計</th>` : ""}<th class="hs">更新</th></tr></thead>
-        <tbody>${cols.map(c => `<tr>
-          <td><a href="#/state/${c.k}"><span class="num">#${c.k}</span></a></td>
-          <td class="r${mark(c.top, "top")}"><span class="num">${isTotal ? show(c.top) : esc(c.topL ?? show(c.top))}</span></td>
-          <td class="r${mark(c.tenth, "tenth")}"><span class="num">${isTotal ? show(c.tenth) : esc(c.tenthL ?? show(c.tenth))}</span></td>
-          <td class="r${mark(c.avg, "avg")}"><span class="num">${isTotal ? show(c.avg) : "≈ " + show(c.avg)}</span></td>
-          ${isTotal ? `<td class="r${mark(c.total, "total")}"><span class="num">${c.total ? int(c.total) : "–"}</span></td>` : ""}
-          <td class="dim hs">${c.d ? ago(c.d.updated_at) : "未取得"}</td></tr>`).join("")}</tbody>
-      </table></div>
-      <p class="dim" style="margin-top:6px">10位＝上位10人に入るためのライン。オレンジ色はその項目で一番高い王国です。${isTotal ? "" : "エリアの平均はスコアから換算した目安のステージです。"}</p>
-      <h2>上位10人</h2>
-      <div class="cmpgrid">${cols.map(c => `<section class="cmpcol">
-        <h3><a href="#/state/${c.k}">#${c.k}</a></h3>
-        ${!c.d ? `<p class="note">この王国の詳細はまだ取得されていません。順次取得されます。</p>`
-          : !c.rows.length ? `<p class="note">ランキングデータがありません。</p>`
-          : `<ol class="top10">${c.rows.map((r, i) => `<li><span class="rk num">${r.rank ?? i + 1}</span><span class="nm">${esc(r.nick_name)}${r.alliance_abbr ? ` <span class="dim">[${esc(r.alliance_abbr)}]</span>` : ""}</span><span class="sc num">${fmt(r)}</span></li>`).join("")}</ol>`}
-      </section>`).join("")}</div>`;
-    box.querySelectorAll(".seg button").forEach(b => b.onclick = () => { area = b.dataset.k; draw(); });
+  const box = app.querySelector("#cmp"), subBox = app.querySelector("#subseg");
+  const cols = kids.map((k, i) => ({ k, i, color: kcol(i), d: details[i] }));
+  const drawSubs = () => {
+    if (!item.subs.length) { subBox.innerHTML = ""; return; }
+    const cur = viewCompare.sub[mode] || item.subs[0].key;
+    subBox.innerHTML = `<div class="subl dim">種類</div><div class="seg subs" role="tablist">${item.subs.map(x => `<button type="button" role="tab" aria-selected="${x.key === cur}" data-k="${x.key}">${x.label}</button>`).join("")}</div>`;
+    subBox.querySelectorAll("button").forEach(b => b.onclick = () => { viewCompare.sub[mode] = b.dataset.k; drawSubs(); drawResult(); });
   };
-  draw();
+  const drawResult = () => {
+    if (kids.length < 2) { box.innerHTML = `<p class="note">①で王国を2つ以上選ぶと、ここに結果が出ます。${kids.length ? "" : "まずは「よく使う王国」から自王国を選んでみてください。"}</p>`; return; }
+    const cur = viewCompare.sub[mode] || item.subs[0]?.key;
+    if (mode === "hero") { heroNamesReady.then(() => renderHeroCompare(box, kids, heroData)); return; }
+    if (mode === "stat") { renderStatCompare(box, cols, cur); return; }
+    renderLabCompare(box, cols, cur);
+  };
+  drawSubs(); drawResult();
+}
+
+function topColumns(cols, fmt, emptyMsg) {
+  return `<h2 class="sub2">各王国の上位10人</h2><div class="cmpgrid">${cols.map(c => `<section class="cmpcol" style="border-top:4px solid ${c.color}">${colHead(c)}
+    ${!c.d ? `<p class="note">この王国の詳細はまだ取得されていません。順次取得されます。</p>`
+      : !c.rows.length ? `<p class="note">${emptyMsg}</p>`
+      : `<ol class="top10">${c.rows.map((r, i) => `<li><span class="rk num">${r.rank ?? i + 1}</span><span class="nm">${esc(r.nick_name)}${r.alliance_abbr ? ` <span class="dim">[${esc(r.alliance_abbr)}]</span>` : ""}</span><span class="sc num">${fmt(r)}</span></li>`).join("")}</ol>`}
+  </section>`).join("")}</div>`;
+}
+
+function renderLabCompare(box, base, area) {
+  const isTotal = area === "labyrinth";
+  const cols = base.map(c => {
+    const rows = c.d ? boardRows(c.d.boards, area).slice(0, 10) : [];
+    const sc = rows.map(r => Number(r.score) || 0);
+    return { ...c, rows, top: sc[0] || 0, tenth: sc.length >= 10 ? sc[9] : 0, avg: sc.length ? sc.reduce((a, b) => a + b, 0) / sc.length : 0, total: Number(c.d?.state?.labyrinth) || 0,
+      topL: rows[0]?.score_label, tenthL: rows.length >= 10 ? rows[9]?.score_label : null };
+  });
+  const show = v => isTotal ? int(Math.round(v)) : stageLabel(v);
+  const metrics = [
+    { label: "1位", help: "王国でいちばんの人", get: c => c.top, show: c => isTotal ? show(c.top) : esc(c.topL ?? show(c.top)) },
+    { label: "10位", help: "上位10人に入るライン", get: c => c.tenth, show: c => isTotal ? show(c.tenth) : esc(c.tenthL ?? show(c.tenth)) },
+    { label: "上位10人の平均", help: isTotal ? "トップ層の厚さ" : "スコアから換算した目安", get: c => c.avg, show: c => (isTotal ? "" : "≈ ") + show(c.avg) },
+    ...(isTotal ? [{ label: "王国合計", help: "王国全体の合計", get: c => c.total, show: c => int(c.total) }] : []),
+  ];
+  box.innerHTML = barSummary(metrics, cols) + topColumns(cols, r => isTotal ? int(r.score) : esc(r.score_label ?? stageLabel(r.score)), "ランキングデータがありません。");
 }
 
 // ---------- 個人スコアの比較 ----------
@@ -780,44 +846,20 @@ const STAT_BOARDS = [
   { key: "master_power", label: "専門家", total: "master_power" },
   { key: "pet_power", label: "ペット", total: "pet_power" },
 ];
-function renderStatCompare(box, kids, details) {
-  let cur = renderStatCompare.cur || STAT_BOARDS[0].key;
-  const draw = () => {
-    renderStatCompare.cur = cur;
-    const bd = STAT_BOARDS.find(b => b.key === cur);
-    const cols = kids.map((k, i) => {
-      const d = details[i];
-      const rows = d ? boardRows(d.boards, cur).slice(0, 10) : [];
-      const sc = rows.map(r => Number(r.score) || 0);
-      return { k, d, rows, top: sc[0] || 0, tenth: sc.length >= 10 ? sc[9] : 0, avg: sc.length ? sc.reduce((a, b) => a + b, 0) / sc.length : 0, total: Number(d?.state?.[bd.total]) || 0 };
-    });
-    const best = key => Math.max(0, ...cols.map(c => c[key] || 0));
-    const mark = (v, key) => v && v === best(key) ? " win" : "";
-    const show = v => v ? jp(Math.round(v)) : "–";
-    box.innerHTML = `
-      <div class="seg" role="tablist">${STAT_BOARDS.map(b => `<button role="tab" aria-selected="${b.key === cur}" data-k="${b.key}">${b.label}</button>`).join("")}</div>
-      <h2>まとめ（${bd.label}）</h2>
-      <div class="tablewrap"><table>
-        <thead><tr><th>王国</th><th class="r">1位</th><th class="r">10位</th><th class="r">上位10平均</th><th class="r">王国合計</th><th class="hs">更新</th></tr></thead>
-        <tbody>${cols.map(c => `<tr>
-          <td><a href="#/state/${c.k}"><span class="num">#${c.k}</span></a></td>
-          <td class="r${mark(c.top, "top")}"><span class="num">${show(c.top)}</span></td>
-          <td class="r${mark(c.tenth, "tenth")}"><span class="num">${show(c.tenth)}</span></td>
-          <td class="r${mark(c.avg, "avg")}"><span class="num">${show(c.avg)}</span></td>
-          <td class="r${mark(c.total, "total")}"><span class="num">${show(c.total)}</span></td>
-          <td class="dim hs">${c.d ? ago(c.d.updated_at) : "未取得"}</td></tr>`).join("")}</tbody>
-      </table></div>
-      <p class="dim" style="margin-top:6px">10位＝上位10人に入るためのライン。王国合計＝王国データの${esc(bd.label)}の合計値。オレンジ色はその項目で一番高い王国です。</p>
-      <h2>上位10人</h2>
-      <div class="cmpgrid">${cols.map(c => `<section class="cmpcol">
-        <h3><a href="#/state/${c.k}">#${c.k}</a></h3>
-        ${!c.d ? `<p class="note">この王国の詳細はまだ取得されていません。順次取得されます。</p>`
-          : !c.rows.length ? `<p class="note">このランキングはまだ保存されていません。次回の更新から入ります。</p>`
-          : `<ol class="top10">${c.rows.map((r, i) => `<li><span class="rk num">${r.rank ?? i + 1}</span><span class="nm">${esc(r.nick_name)}${r.alliance_abbr ? ` <span class="dim">[${esc(r.alliance_abbr)}]</span>` : ""}</span><span class="sc num">${jp(r.score)}</span></li>`).join("")}</ol>`}
-      </section>`).join("")}</div>`;
-    box.querySelectorAll(".seg button").forEach(b => b.onclick = () => { cur = b.dataset.k; draw(); });
-  };
-  draw();
+function renderStatCompare(box, base, key) {
+  const bd = STAT_BOARDS.find(b => b.key === key) || STAT_BOARDS[0];
+  const cols = base.map(c => {
+    const rows = c.d ? boardRows(c.d.boards, bd.key).slice(0, 10) : [];
+    const sc = rows.map(r => Number(r.score) || 0);
+    return { ...c, rows, top: sc[0] || 0, tenth: sc.length >= 10 ? sc[9] : 0, avg: sc.length ? sc.reduce((a, b) => a + b, 0) / sc.length : 0, total: Number(c.d?.state?.[bd.total]) || 0 };
+  });
+  const metrics = [
+    { label: "1位", help: "王国でいちばんの人", get: c => c.top, show: c => jp(c.top) },
+    { label: "10位", help: "上位10人に入るライン", get: c => c.tenth, show: c => jp(c.tenth) },
+    { label: "上位10人の平均", help: "トップ層の厚さ", get: c => c.avg, show: c => jp(Math.round(c.avg)) },
+    { label: "王国合計", help: "王国全体の合計", get: c => c.total, show: c => jp(c.total) },
+  ];
+  box.innerHTML = barSummary(metrics, cols) + topColumns(cols, r => jp(r.score), "このランキングはまだ保存されていません。次回の更新から入ります。");
 }
 
 // ---------- 英雄（防衛編成）の比較 ----------
@@ -893,26 +935,20 @@ function renderHeroCompare(box, kids, data) {
       ex: exs.length ? exs.reduce((a, b) => a + b, 0) / exs.length : 0, enh: g.enh, ref: g.ref, red: g.red };
   });
   const hasPower = cols.some(c => c.avg);
-  const best = key => Math.max(0, ...cols.map(c => c[key] || 0));
-  const mark = (v, key) => v && v === best(key) ? " win" : "";
+  cols.forEach((c, i) => { c.color = kcol(i); });
+  const metrics = [
+    ...(hasPower ? [{ label: "編成戦力の平均", help: "防衛編成の英雄の戦力の合計", get: c => c.avg, show: c => jp(Math.round(c.avg)) }] : []),
+    { label: "専用装備の平均Lv", help: "防衛編成の英雄の専用装備", get: c => c.ex, show: c => c.ex.toFixed(1) },
+    { label: "装備強化の平均", help: "英雄装備1つあたり", get: c => c.enh, show: c => "+" + c.enh.toFixed(0) },
+    { label: "錬成の平均", help: "英雄装備1つあたり", get: c => c.ref, show: c => c.ref.toFixed(1) },
+    { label: "赤装備の数", help: "1人あたり", get: c => c.red, show: c => c.red.toFixed(1) },
+  ];
   box.innerHTML = `
-    <h2>まとめ</h2>
-    <div class="tablewrap"><table>
-      <thead><tr><th>王国</th><th class="r hs">人数</th>${hasPower ? `<th class="r">編成戦力の平均</th>` : ""}<th class="r">専用装備<br>平均Lv</th><th class="r">装備強化<br>平均</th><th class="r">錬成<br>平均</th><th class="r">赤装備<br>1人あたり</th><th class="hs">更新</th></tr></thead>
-      <tbody>${cols.map(c => `<tr>
-        <td><a href="#/state/${c.k}"><span class="num">#${c.k}</span></a></td>
-        <td class="r hs"><span class="num">${c.players.length || "–"}</span></td>
-        ${hasPower ? `<td class="r${mark(c.avg, "avg")}"><span class="num">${c.avg ? jp(Math.round(c.avg)) : "–"}</span></td>` : ""}
-        <td class="r${mark(c.ex, "ex")}"><span class="num">${c.ex ? c.ex.toFixed(1) : "–"}</span></td>
-        <td class="r${mark(c.enh, "enh")}"><span class="num">${c.enh ? "+" + c.enh.toFixed(0) : "–"}</span></td>
-        <td class="r${mark(c.ref, "ref")}"><span class="num">${c.ref ? c.ref.toFixed(1) : "–"}</span></td>
-        <td class="r${mark(c.red, "red")}"><span class="num">${c.red ? c.red.toFixed(1) : "–"}</span></td>
-        <td class="dim hs">${c.d ? ago(c.d.updated_at) : "対象外"}</td></tr>`).join("")}</tbody>
-    </table></div>
-    <p class="dim" style="margin-top:6px">上位10人の防衛編成から集計。装備強化・錬成は英雄装備1つあたりの平均、赤装備は1人あたりの個数です。英雄の表記：★＝星、盾/槍/弓＝兵種。英雄名が「英雄50031」のように番号で出るときは<a href="#/heroes">英雄名の設定</a>で名前を付けられます。オレンジ色はその項目で一番高い王国です。</p>
-    <h2>上位10人の防衛編成</h2>
-    <div class="cmpgrid herogrid">${cols.map(c => `<section class="cmpcol">
-      <h3><a href="#/state/${c.k}">#${c.k}</a></h3>
+    ${barSummary(metrics, cols)}
+    <p class="dim" style="margin-top:6px">地底探検の上位10人（同盟所属の人）の防衛編成から集計。英雄の表記：★＝星、盾/槍/弓＝兵種。英雄名が番号で出るときは<a href="#/heroes">英雄名の設定</a>で名前を付けられます。</p>
+    <h2 class="sub2">各王国の上位10人の防衛編成</h2>
+    <div class="cmpgrid herogrid">${cols.map(c => `<section class="cmpcol" style="border-top:4px solid ${c.color}">
+      ${colHead(c)}
       ${!c.d ? `<p class="note">この王国の英雄データはまだありません🧊<br>どうしても見たい人は、管理人の${esc(ADMIN_NAME)}にこっそりお願いしてみてください。機嫌が良ければ、翌朝には届いているかも…🔥</p>`
         : c.players.map(p => `<article class="pcard">
           <div class="phead">${avatar(p.avatar_url, p.nick_name)}

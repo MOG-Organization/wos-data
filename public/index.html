@@ -51,6 +51,9 @@
   header.site .brand { font-weight: 700; font-size: 17px; color: var(--ink); }
   header.site nav { display: flex; gap: 16px; font-size: 14px; }
   header.site .updated { margin-left: auto; font-size: 12px; color: var(--steel); }
+  /* 更新停止のお知らせ */
+  .stopnote { background: var(--ember-soft); color: var(--ink); border-bottom: 1px solid var(--rime); }
+  .stopnote p { max-width: 1080px; margin: 0 auto; padding: 8px 20px; font-size: 13px; line-height: 1.6; }
 
   main { max-width: 1080px; margin: 0 auto; padding: 24px 20px 64px; }
   h1 { font-size: 22px; margin: 0 0 4px; line-height: 1.35; }
@@ -359,6 +362,7 @@
     <span class="updated" id="updated"></span>
   </div>
 </header>
+<div class="stopnote" role="status"><p>このサイトの自動更新は <b>2026年12月13日</b> で停止しました。表示しているデータはその時点のものです。</p></div>
 <main id="app"><p class="sub">読み込み中…</p></main>
 <nav class="tabbar" aria-label="メインメニュー">
   <a href="#/" data-tab="list"><span aria-hidden="true">🧊</span>王国一覧</a>
